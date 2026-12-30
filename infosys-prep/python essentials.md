@@ -55,7 +55,7 @@ This is a **DSA-first Python bridge for Java programmers**, not a tour of every 
 | `ArrayDeque<Integer>` | `collections.deque` for both ends |
 | `Comparator` | `key=` function for `sorted`, `min`, `max` |
 | `null`, `true`, `false` | `None`, `True`, `False` |
-| `&&`, `||`, `!` | `and`, `or`, `not` (short-circuit) |
+| Logical AND, OR, NOT (`&&`, `\|\|`, `!`) | `and`, `or`, `not` (AND/OR short-circuit) |
 | `a.equals(b)` | `a == b` compares values; `a is b` compares identity |
 | Fixed-width `int` overflow | Python integers have arbitrary precision (memory-bound) |
 | `for (int i=0; i<n; i++)` | `for i in range(n):` |
@@ -83,28 +83,103 @@ print(a is c)   # False
 <a id="input-output-and-entry-point"></a>
 ## Input output and entry point
 
-### `input()`, `split()` and `strip()`
+### Reading input: start simple
 
-`input()` reads a line as a **string**, excluding its trailing newline. `split()` without an argument splits on runs of whitespace; `split(" ")` treats each literal space as a separator, including empty fields. `strip()` removes leading/trailing whitespace (or specified characters), **not** interior whitespace.
+**For most DSA problems, use `input()`.** It is easy to understand and usually fast enough. Learn the other options for familiarity; switch only if a problem needs to read a lot of data or a different input format.
 
-```python
-n = int(input())
-a = list(map(int, input().split()))   # e.g. "4  7 9" -> [4, 7, 9]
-s = input().strip()                   # convenient for a string line
+Imagine the judge sends this exact input (the last line also ends with Enter/newline):
+
+```text
+3
+10 20 30
+hello world
 ```
 
-For many tokens / large input:
+Think of stdin as a **stream with a cursor**. Each read consumes data; the next read starts **where the previous one stopped**. The examples below are **independent programs**: restart with the sample input for each one, not all of them in a single run.
+
+### `input()`: one line, without the newline
+
+```python
+n = int(input())                     # reads "3" -> 3
+numbers = list(map(int, input().split()))  # reads "10 20 30" -> [10, 20, 30]
+message = input()                    # reads "hello world"
+print(n, numbers, message)
+# 3 [10, 20, 30] hello world
+```
+
+**Data flow:** stdin line -> `input()` gives a `str` (without `\\n`) -> `.split()` separates on whitespace -> `map(int, ...)` converts tokens to integers -> `list(...)` collects them. `int(input())` converts a *single* numeric line. `input().split()` without conversion gives strings.
+
+**`.strip()`:** use when you deliberately want to remove surrounding whitespace: `"  hi  ".strip() == "hi"`. It does not remove middle spaces. `input()` already removes the line-ending newline; you don't need `.strip()` just for that. `.split()` without arguments already handles extra whitespace (such as `"10   20".split()` -> `["10", "20"]`).
+
+### `sys.stdin.readline()`: one line, keeping the newline
 
 ```python
 import sys
 
-data = list(map(int, sys.stdin.buffer.read().split()))
-# Creates all tokens + ints; good when memory allows.
-# For line-by-line processing:
-line = sys.stdin.buffer.readline().split()
+first = sys.stdin.readline()  # "3\n" (str)
+second = sys.stdin.readline() # "10 20 30\n" (str)
+third = sys.stdin.readline()  # "hello world\n" (str)
+print(repr(first), repr(second), repr(third))
+# '3\n' '10 20 30\n' 'hello world\n'
 ```
 
-**When to use:** `input()` for most interviews; `sys.stdin.buffer` for heavy CP I/O. `print(*a)` prints space-separated elements; `sys.stdout.write("\n".join(lines))` batches outputs when `lines` contains strings.
+Here `repr()` *displays* invisible newlines as `\\n` so you can see them. `int(first)` still works; `second.split()` ignores the newline. At end-of-file, `readline()` returns `""` (unless there is a final line without a newline, which it returns first).
+
+### `sys.stdin.read()`: all remaining input in one string
+
+```python
+import sys
+
+raw = sys.stdin.read()
+print(repr(raw))
+# '3\n10 20 30\nhello world\n'
+print(raw.split())
+# ['3', '10', '20', '30', 'hello', 'world']
+```
+
+**Data flow:** all remaining lines -> one `str`; `.split()` yields individual whitespace-separated tokens. `read()` consumes through EOF, so there is **nothing left** for later reads. It may use significant memory for huge inputs.
+
+### `sys.stdin.readlines()`: all remaining lines in a list
+
+```python
+import sys
+
+lines = sys.stdin.readlines()
+print(lines)
+# ['3\n', '10 20 30\n', 'hello world\n']
+print(lines[1].split())
+# ['10', '20', '30']
+```
+
+Unlike `read()`, you get a **list of strings, one per line**. Use it when line boundaries matter and the entire input comfortably fits in memory.
+
+### What changes with `.buffer`?
+
+Text methods like `sys.stdin.readline()` return **`str`**. `sys.stdin.buffer.readline()`, `.read()` and `.readlines()` read **raw bytes** (`bytes` / `list[bytes]`) and skip text decoding at the read step.
+
+```python
+import sys
+
+line = sys.stdin.buffer.readline()  # b'3\n'  (bytes)
+print(repr(line))                   # b'3\n'
+print(int(line))                    # 3
+```
+
+With the same sample input, `sys.stdin.buffer.read()` would return `b'3\n10 20 30\nhello world\n'`. Splitting bytes gives bytes tokens: `b"10 20".split()` -> `[b"10", b"20"]`. **`int(b"10")` works**, so numeric CP input often needs no decoding. For actual text, use `line.decode("utf-8")` to get a string; UTF-8 is an example encoding, not a guarantee about every input source.
+
+**When should you care?** `sys.stdin.buffer` can help with very large input, but it makes string handling less intuitive. You can solve most beginner DSA problems using plain `input()`. If performance becomes a concern, consider `sys.stdin.readline()` first.
+
+### Quick choice guide
+
+- **Default:** `input()` — clear, one line at a time.
+- **Read one line with its newline:** `sys.stdin.readline()`.
+- **Read everything as one string:** `sys.stdin.read()`.
+- **Keep all remaining lines separately:** `sys.stdin.readlines()`.
+- **Large, mostly numeric input:** consider `sys.stdin.buffer` (bytes), but only if useful.
+
+These methods read **from the same cursor** within one program. For example, after `input()` consumes `3\n`, `sys.stdin.readline()` would start at `10 20 30\n`, not rewind to `3\n`.
+
+Output basics: `print(*numbers)` prints space-separated values. If you already have a list of output **strings**, `sys.stdout.write("\n".join(lines))` writes them separated by newlines without automatically adding another newline. Learn this later if batching output is useful; `print()` is the simple default.
 
 ### `if __name__ == "__main__":`
 
