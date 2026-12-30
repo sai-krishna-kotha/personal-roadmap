@@ -104,7 +104,7 @@ data = list(map(int, sys.stdin.buffer.read().split()))
 line = sys.stdin.buffer.readline().split()
 ```
 
-**When to use:** `input()` for most interviews; `sys.stdin.buffer` for heavy CP I/O. `print(*a)` prints space-separated elements; `sys.stdout.write("\\n".join(lines))` batches outputs.
+**When to use:** `input()` for most interviews; `sys.stdin.buffer` for heavy CP I/O. `print(*a)` prints space-separated elements; `sys.stdout.write("\n".join(lines))` batches outputs when `lines` contains strings.
 
 ### `if __name__ == "__main__":`
 
@@ -114,7 +114,8 @@ When a file is run directly, `__name__` is `"__main__"`; when imported, it is no
 def solve():
     n = int(input())
     nums = list(map(int, input().split()))
-    print(sum(nums[:n]))
+    assert len(nums) == n  # Remove this check if input validity is guaranteed.
+    print(sum(nums))
 
 if __name__ == "__main__":
     t = int(input())
@@ -164,8 +165,8 @@ Prefer a simple loop when updating complex state or when a comprehension becomes
 ```python
 for i in range(len(a) - 1, -1, -1):  # reverse index scan
     print(i, a[i])
-if 30 in set(a):
-    print("found")
+if 30 in a:
+    print("found")  # Single check: O(n). For many checks, build `seen = set(a)` once.
 ```
 
 **Other useful helpers:** `sum`, `min`, `max`, `abs`, `pow(a, b, mod)`, `reversed`, `list`, `tuple`, `set`, `dict`. Modular exponentiation via `pow(a, b, mod)` avoids building `a ** b`.
@@ -196,11 +197,11 @@ Pairs corresponding items **until the shortest iterable ends** (by default).
 weights = [2, 5, 3]
 values = [6, 10, 8]
 items = list(zip(weights, values))          # [(2, 6), (5, 10), (3, 8)]
-dot = sum(x * y for x, y in zip(weights, values))  # 86
+dot = sum(x * y for x, y in zip(weights, values))  # 86: 12 + 50 + 24
 pairs = list(zip([1, 2, 3], [2, 3, 4]))
 ```
 
-With Python 3.10+, `zip(a, b, strict=True)` raises `ValueError` for unequal lengths. `zip(*matrix)` transposes rows into tuples; a rectangular matrix is expected.
+With Python 3.10+, `zip(a, b, strict=True)` raises `ValueError` for unequal lengths. `zip(*matrix)` transposes rows into tuples. For jagged rows, it silently stops at the shortest row; use a rectangular matrix when you need every element.
 
 ### `any()` and `all()`
 
@@ -212,6 +213,7 @@ print(any(x % 2 for x in nums))   # True: an odd number exists
 print(all(x > 0 for x in nums))   # True: all positive
 print(any([]))                    # False
 print(all([]))                    # True (vacuous truth)
+print(all(x > 0 for x in [2, 4]))   # True
 ```
 
 **DSA use:** `all(board[r][c] != '#' for r, c in path)` checks a path; a loop is preferable when you need the first failure's index.
@@ -252,7 +254,7 @@ else:
     print("palindrome")
 ```
 
-When parsing whitespace-delimited records, use `split()`, not `split(" ")`. `strip("ab")` removes any leading/trailing characters in the set `{'a','b'}`; it does **not** remove the exact prefix/suffix `"ab"`.
+For general whitespace-delimited records, prefer `split()` over `split(" ")`. The latter is useful when literal spaces and empty fields matter. `strip("ab")` removes any leading/trailing characters in the set `{'a','b'}`; it does **not** remove the exact prefix/suffix `"ab"`.
 
 [↑ Back to Table of Contents](#toc)
 
@@ -287,6 +289,7 @@ A lambda is an anonymous **single-expression** function.
 pairs = [(2, 9), (1, 4), (2, 3)]
 print(sorted(pairs, key=lambda p: (p[0], p[1])))
 # [(1, 4), (2, 3), (2, 9)]
+# Compare tuples left to right: first field, then tie-break using second.
 ```
 
 Use `def` for multiple statements, recursion or a nontrivial predicate.
@@ -337,7 +340,7 @@ Both return **lazy iterators** (single-use), not lists.
 ```python
 tokens = ["10", "20", "30"]
 nums = list(map(int, tokens))              # [10, 20, 30]
-odds = list(filter(lambda x: x % 2, nums)) # [] for these even nums
+odds = list(filter(lambda x: x % 2, nums)) # []: all inputs are even
 # Often clearer:
 odds = [x for x in nums if x % 2]
 ```
@@ -355,7 +358,7 @@ print(reduce(gcd, values))           # 6
 print(reduce(lambda a, b: a + b, values, 0))  # 60
 ```
 
-**Pitfalls:** `reduce(func, [])` without an initializer raises `TypeError`; `map/filter` are consumed after iteration. Iteration has the same O(n) work even when expressed functionally.
+**Pitfalls:** `reduce(func, [])` without an initializer raises `TypeError`; `map` and `filter` are one-pass iterators. `reduce(gcd, [])` also fails unless you supply an initial value such as `0`. A functional expression does not remove the underlying O(n) work.
 
 [↑ Back to Table of Contents](#toc)
 
@@ -399,7 +402,7 @@ print(sorted(words, key=len))   # ['kiwi', 'pear', 'apple']
 
 The key function is evaluated **once per item** by sorting. Common key patterns: `(row[1], row[0])`, `(-frequency[x], x)`, `abs`, `len`. For objects, `operator.itemgetter(1, 0)` is another option.
 
-**DSA:** For merging intervals sort by starts; for greedy activity selection sort by ends. `reverse=True` reverses the entire order (including ties), so use a tuple key for mixed directions.
+**DSA:** For merging intervals sort by starts; for greedy activity selection sort by ends. `reverse=True` requests descending key order while **preserving the original relative order of equal keys** (sorting is stable). For mixed directions, use a tuple key such as `(-score, name)`.
 
 [↑ Back to Table of Contents](#toc)
 
@@ -446,7 +449,7 @@ def ceil_div(a, b):
 print(ceil_div(10, 3))         # 4
 ```
 
-For positive values, `(a + b - 1) // b` is common, but the `-((-a)//b)` formula avoids assumptions about signs and potential fixed-width overflow in other languages.
+For **positive integers** `a` and `b`, `(a + b - 1) // b` is common. The `-((-a) // b)` formula also works with negative numerators or denominators (as long as `b != 0`). Python integers do not have fixed-width overflow.
 
 ### Infinity sentinels
 
@@ -500,12 +503,12 @@ print(mask & (1 << 2)) != 0   # True: bit 2 is set
 mask |= 1 << 0                 # set bit 0
 mask &= ~(1 << 1)              # clear bit 1
 mask ^= 1 << 3                 # toggle bit 3
-print((mask & (mask - 1)) == 0) # power of 2 test for positive mask
+print((mask & (mask - 1)) == 0) # False: mask has multiple set bits
 print((13).bit_count())        # 3 set bits
 print((13).bit_length())       # 4
 ```
 
-Power-of-two check must guard `n > 0`: `n > 0 and (n & (n-1)) == 0`. For fixed-width XOR/NOT (e.g. 8-bit), use `(~x) & 0xFF`.
+Power-of-two check must guard `n > 0`: `n > 0 and (n & (n - 1)) == 0`. For example, `16` passes but `0` does not. For fixed-width XOR/NOT (e.g. 8-bit), use `(~x) & 0xFF`.
 
 **DSA use:** XOR for paired cancellation and prefix XOR; masks for visited subsets or lowercase-letter presence. Prefix XOR range `[l, r]` equals `px[r+1] ^ px[l]`.
 
@@ -576,11 +579,12 @@ print(a.most_common(2))          # [('a',3), ('n',2)]
 b = Counter("band")
 print(a + b)                     # positive combined counts
 print(a - b)                     # keeps only positive differences
+print(Counter("banana")["a"])     # 3, missing keys otherwise read as 0
 print(a & b)                     # min counts (intersection)
 print(a | b)                     # max counts (union)
 ```
 
-**Not normal dict arithmetic:** `Counter + Counter` and `Counter - Counter` are defined; `Counter * Counter` and `Counter / Counter` are **not**. A regular `dict` doesn't support `+`, `-`, `*`, `/` with another dict. For counting updates use `a.update(iterable)` or `a.subtract(iterable)`; unlike `a - b`, `subtract` may keep zero/negative counts.
+**Not normal dict arithmetic:** `Counter + Counter` and `Counter - Counter` are defined; `Counter * Counter` and `Counter / Counter` are **not**. A regular `dict` doesn't support `+`, `-`, `*`, `/` with another dict. For counting updates use `a.update(iterable)` or `a.subtract(iterable)`; unlike `a - b`, `subtract` may keep zero/negative counts. `+a` removes nonpositive counts. `Counter` treats a missing key as zero, but `a["missing"]` does not insert it.
 
 **DSA use:** anagram counts `Counter(s) == Counter(t)`; `most_common(k)` for top frequencies (heap/buckets may be better for strict asymptotic control).
 
@@ -679,11 +683,11 @@ def k_largest(nums, k):
 print(k_largest([7, 1, 9, 4, 8], 3))   # [9, 8, 7]
 ```
 
-**Complexity:** O(n log k) time, O(k) extra heap space. `heapq.nlargest(k, nums)` is a useful shortcut.
+**Complexity:** O(n log k + k log k) time including the final descending sort, O(k) extra heap space (assuming `1 <= k <= n`); for `k > n`, the heap stores all `n` items and the sort costs O(n log n). `heapq.nlargest(k, nums)` is a useful shortcut.
 
 ### Max-heap and Dijkstra pattern
 
-For standard compatibility, store negatives for numerical max-heaps:
+For portable numerical max-heaps across Python 3.10+, store negated priorities:
 
 ```python
 h = []
@@ -711,7 +715,7 @@ def dijkstra(graph, start):
     return dist
 ```
 
-Requires **nonnegative weights**. Tuple heaps compare second items when priorities tie: for unorderable payloads, include a unique increasing tie-breaker via `itertools.count()`.
+Requires **nonnegative edge weights**; this implementation returns distances only to reachable nodes (absent means unreachable). The heap can hold stale entries, giving O((V+E) log(V+E)) time with the duplicate-push approach. Tuple heaps compare second items when priorities tie: for unorderable payloads, include a unique increasing tie-breaker via `itertools.count()`.
 
 [↑ Back to Table of Contents](#toc)
 
@@ -733,7 +737,7 @@ insort(a, 4)                  # keep list sorted, O(n)
 print(a)                      # [1,2,2,2,4,5,8]
 ```
 
-For a sorted array, count values in **inclusive** `[lo, hi]`:
+For an ascending-sorted array, count values in the **inclusive** value range `[lo, hi]` (assuming `lo <= hi`):
 
 ```python
 def count_in_range(a, lo, hi):
@@ -758,7 +762,7 @@ def lis_length(nums):
 print(lis_length([10, 9, 2, 5, 3, 7, 101, 18]))  # 4
 ```
 
-`tails` stores minimal ending values for each LIS length, **not necessarily a real subsequence**. For nondecreasing LIS, use `bisect_right`. Use `lo` and `hi` arguments to restrict a search region when applicable.
+`tails[i]` stores the minimum possible tail of an increasing subsequence of length `i + 1`; the entire `tails` list is **not necessarily a subsequence of the original input**. For nondecreasing LIS, use `bisect_right`. Use `lo` and `hi` arguments to restrict a search region when applicable.
 
 ### Binary search on answer
 
@@ -814,7 +818,7 @@ print(prefix[4] - prefix[1])      # 6: sum a[1:4]
 print(list(accumulate(a, max)))   # [2,3,3,4]: running maximum
 ```
 
-`accumulate` emits **all intermediate results**, while `functools.reduce` returns one final result. `accumulate(a, initial=0)` can directly include the leading zero in supported Python versions.
+`accumulate` emits **all intermediate results**, while `functools.reduce` returns one final result. `accumulate(a, initial=0)` includes the leading zero (supported in Python 3.8+, including our Python 3.10+ baseline).
 
 ### `groupby()`
 
@@ -839,7 +843,7 @@ print(list(chain([1, 2], [3, 4])))     # [1,2,3,4]
 print(list(pairwise([3, 7, 4])))      # [(3,7),(7,4)]
 ```
 
-`pairwise` needs Python 3.10+. `count()` and `repeat()` can be infinite; always bound consumption.
+`pairwise` needs Python 3.10+. `count()` is infinite. `repeat(x)` is infinite when `times` is omitted; `repeat(x, times)` is finite. Always bound infinite iterators.
 
 [↑ Back to Table of Contents](#toc)
 
@@ -886,7 +890,7 @@ def has_pair_sum(a, target):
     return False
 ```
 
-O(n) after sorting; sort is O(n log n). Don't sort if original indices must be returned unless you preserve them.
+The two-pointer scan is O(n) time and O(1) extra space **only when `a` is already ascending-sorted**; sorting first costs O(n log n). If original indices are required, use a hashmap or retain `(value, original_index)` pairs before sorting.
 
 ### Sliding window: longest substring without repeats
 
@@ -953,6 +957,8 @@ from functools import cache
 
 @cache
 def ways(n):
+    if n < 0:
+        return 0
     if n <= 1:
         return 1
     return ways(n - 1) + ways(n - 2)
@@ -961,7 +967,7 @@ print(ways(5))   # 8
 ways.cache_clear()
 ```
 
-`@cache` memoizes by **hashable arguments**; Python 3.9+ supports it. Deep recursion still risks `RecursionError`, and cached states consume memory. For a simple Fibonacci/stairs recurrence, bottom-up DP uses O(1) auxiliary space.
+`@cache` memoizes by **hashable arguments**; Python 3.9+ supports it. Here `ways(n)` counts sequences of 1-step and 2-step moves to reach nonnegative `n`. Deep recursion still risks `RecursionError`, and cached states consume memory. For a simple Fibonacci/stairs recurrence, bottom-up DP uses O(1) auxiliary space.
 
 [↑ Back to Table of Contents](#toc)
 
@@ -972,7 +978,7 @@ ways.cache_clear()
 
 | Operation | Typical complexity | Note |
 |---|---|---|
-| `list.append / list.pop()` | Amortized O(1) | Right end only |
+| `list.append / list.pop()` | Amortized O(1) | Right-end append is amortized; right-end pop is O(1) |
 | `list.pop(0) / insert(0,x)` | O(n) | Shifts elements |
 | `deque.appendleft / popleft` | O(1) | Both ends efficient |
 | `x in list` | O(n) | Sequential search |
@@ -1014,7 +1020,7 @@ Also remember:
 
 - `is` is **identity**, not equality; prefer `is None` only for sentinel checks.
 - `set` has no meaningful sorted iteration guarantee; sorting results is explicit. `dict` preserves insertion order (Python 3.7+).
-- `list.sort()` returns `None`; `map`, `filter`, `zip`, `reversed` are iterables/iterators, not necessarily lists.
+- `list.sort()` returns `None`; `map`, `filter`, `zip`, and `reversed(list_or_tuple)` produce iterators, not lists.
 - `[[] for _ in range(n)]` avoids aliasing; `dict.get(k, [])` does not insert a key.
 - `a == b` compares nested sequences by values; sorting tuples lexicographically compares successive elements.
 - `float` is approximate; use integers for exact arithmetic and avoid dividing when comparing fractions (cross-multiply if signs/overflow permit).
